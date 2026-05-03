@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gaydar Study Results</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f8f7f4;
+    color: #1a1a1a;
+    line-height: 1.7;
+    padding: 1rem;
+  }
+  .page { max-width: 100%; width: 100%; margin: 0; }
+
+  /* Header */
+  .header {
+    background: #fff;
+    border-radius: 16px;
+    border: 0.5px solid rgba(0,0,0,0.12);
+    padding: 2rem 2.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .header .tag {
+    display: inline-block;
+    background: #EEEDFE;
+    color: #3C3489;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 6px;
+    margin-bottom: 0.75rem;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  .header h1 {
+    font-size: 26px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin-bottom: 0.4rem;
+  }
+  .header p {
+    font-size: 14px;
+    color: #6b6b6b;
+  }
+  .header .meta {
+    display: flex; gap: 1.5rem; margin-top: 1rem; flex-wrap: wrap;
+  }
+  .header .meta-item {
+    font-size: 13px; color: #6b6b6b;
+  }
+  .header .meta-item strong { color: #1a1a1a; font-weight: 500; }
+
+  /* Section label */
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #888;
+    margin: 2rem 0 0.75rem;
+  }
+
+  /* Metric cards */
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+  .metric-card {
+    background: #fff;
+    border-radius: 12px;
+    border: 0.5px solid rgba(0,0,0,0.1);
+    padding: 1rem 1.25rem;
+  }
+  .metric-card .label {
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 4px;
+  }
+  .metric-card .value {
+    font-size: 26px;
+    font-weight: 600;
+    color: #1a1a1a;
+  }
+  .metric-card .sub {
+    font-size: 12px;
+    color: #aaa;
+    margin-top: 2px;
+  }
+  .metric-card.accent .value { color: #534AB7; }
+  .metric-card.warn .value { color: #ba7517; }
+
+  /* Hypothesis cards */
+  .hyp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+  .hyp-card {
+    background: #fff;
+    border-radius: 12px;
+    border: 0.5px solid rgba(0,0,0,0.1);
+    padding: 1.25rem;
+  }
+  .hyp-card .hyp-header {
+    display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem;
+  }
+  .hyp-card .hyp-num {
+    font-size: 12px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .hyp-card .verdict {
+    font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 6px;
+    background: #FCEBEB; color: #A32D2D;
+  }
+  .hyp-card h3 {
+    font-size: 14px; font-weight: 500; color: #1a1a1a; margin-bottom: 1rem; line-height: 1.4;
+  }
+  .hyp-card .stats {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; border-top: 0.5px solid rgba(0,0,0,0.08); padding-top: 0.75rem;
+  }
+  .hyp-card .stat-item .stat-label {
+    font-size: 11px; color: #aaa; margin-bottom: 2px;
+  }
+  .hyp-card .stat-item .stat-value {
+    font-size: 14px; font-weight: 500; color: #1a1a1a;
+  }
+  .hyp-card .effect-bar {
+    margin-top: 0.75rem;
+  }
+  .hyp-card .effect-bar .bar-label {
+    display: flex; justify-content: space-between; font-size: 11px; color: #aaa; margin-bottom: 4px;
+  }
+  .hyp-card .bar-track {
+    height: 5px; background: #f0eeeb; border-radius: 3px; overflow: hidden;
+  }
+  .hyp-card .bar-fill {
+    height: 100%; border-radius: 3px; background: #AFA9EC;
+  }
+
+  /* Chart section */
+  .chart-card {
+    background: #fff;
+    border-radius: 12px;
+    border: 0.5px solid rgba(0,0,0,0.1);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .chart-card h3 {
+    font-size: 14px; font-weight: 500; color: #1a1a1a; margin-bottom: 0.25rem;
+  }
+  .chart-card p {
+    font-size: 12px; color: #888; margin-bottom: 1.25rem;
+  }
+
+  /* Tables */
+  .table-card {
+    background: #fff;
+    border-radius: 12px;
+    border: 0.5px solid rgba(0,0,0,0.1);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    overflow-x: auto;
+  }
+  .table-card h3 {
+    font-size: 14px; font-weight: 500; color: #1a1a1a; margin-bottom: 4px;
+  }
+  .table-card .table-note {
+    font-size: 12px; color: #888; font-style: italic; margin-bottom: 1rem;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left; padding: 8px 12px;
+    font-size: 11px; font-weight: 600; color: #888;
+    text-transform: uppercase; letter-spacing: 0.05em;
+    border-bottom: 0.5px solid rgba(0,0,0,0.12);
+  }
+  td { padding: 9px 12px; border-bottom: 0.5px solid rgba(0,0,0,0.06); color: #1a1a1a; }
+  tr:last-child td { border-bottom: none; }
+  .table-foot { font-size: 12px; color: #888; margin-top: 0.5rem; font-style: italic; }
+  .sig { color: #A32D2D; }
+  .ns { color: #888; }
+  .es-small { background: #f0eeeb; color: #5F5E5A; font-size: 11px; padding: 2px 6px; border-radius: 4px; }
+  .es-medium { background: #FAEEDA; color: #854F0B; font-size: 11px; padding: 2px 6px; border-radius: 4px; }
+
+  /* Sample composition */
+  .demo-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1.5rem;
+  }
+  .demo-card {
+    background: #fff; border-radius: 12px; border: 0.5px solid rgba(0,0,0,0.1); padding: 1.25rem;
+  }
+  .demo-card h4 { font-size: 12px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.75rem; }
+  .demo-bar-row {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+  }
+  .demo-bar-row .bar-label { font-size: 12px; color: #444; min-width: 70px; }
+  .demo-bar-row .bar-wrap { flex: 1; height: 8px; background: #f0eeeb; border-radius: 4px; overflow: hidden; }
+  .demo-bar-row .bar-inner { height: 100%; border-radius: 4px; }
+  .demo-bar-row .bar-pct { font-size: 12px; color: #888; min-width: 36px; text-align: right; }
+
+  /* Findings */
+  .findings-card {
+    background: #fff; border-radius: 12px; border: 0.5px solid rgba(0,0,0,0.1);
+    padding: 1.5rem; margin-bottom: 1.5rem;
+  }
+  .findings-card h3 { font-size: 15px; font-weight: 500; color: #1a1a1a; margin-bottom: 0.75rem; }
+  .findings-card p { font-size: 14px; color: #444; line-height: 1.7; margin-bottom: 0.75rem; }
+  .findings-card p:last-child { margin-bottom: 0; }
+  .findings-card .key-point {
+    background: #EEEDFE; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 0.75rem;
+    font-size: 13px; color: #3C3489; border-left: 3px solid #7F77DD;
+  }
+
+  /* Legend row */
+  .legend {
+    display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 0.75rem;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 6px; font-size: 12px; color: #888;
+  }
+  .legend-swatch { width: 10px; height: 10px; border-radius: 2px; }
+
+  /* Footer */
+  .footer { font-size: 12px; color: #bbb; text-align: center; margin-top: 2rem; padding-bottom: 2rem; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="tag">Dissertation · Chapter 4</div>
+    <h1>Does Race Affect Gaydar Accuracy?</h1>
+    <p>A 2 × 2 Mixed-Type ANOVA Examining Cross-Race Effects in Sexual Orientation Perception</p>
+    <div class="meta">
+      <div class="meta-item"><strong>N</strong> = 40 participants</div>
+      <div class="meta-item"><strong>Design</strong> 2 × 2 Mixed-Type ANOVA</div>
+      <div class="meta-item"><strong>α</strong> = .05</div>
+      <div class="meta-item"><strong>Targets</strong> 40 faces (20 Black, 20 White)</div>
+    </div>
+  </div>
+
+  <!-- Key metrics -->
+  <p class="section-label">Key Statistics</p>
+  <div class="metric-grid">
+    <div class="metric-card accent">
+      <div class="label">Overall accuracy</div>
+      <div class="value">48.94%</div>
+      <div class="sub">≈ chance level (50%)</div>
+    </div>
+    <div class="metric-card">
+      <div class="label">Avg. correct (of 40)</div>
+      <div class="value">19.58</div>
+      <div class="sub">per participant</div>
+    </div>
+    <div class="metric-card warn">
+      <div class="label">Participant age range</div>
+      <div class="value">18–88</div>
+      <div class="sub">M = 44.95, SD = 18.17</div>
+    </div>
+    <div class="metric-card">
+      <div class="label">Hypotheses supported</div>
+      <div class="value">0 / 3</div>
+      <div class="sub">all null results</div>
+    </div>
+  </div>
+
+  <!-- Sample composition -->
+  <p class="section-label">Sample Composition</p>
+  <div class="demo-grid">
+    <div class="demo-card">
+      <h4>Participant Groups (n = 10 each)</h4>
+      <div class="demo-bar-row">
+        <span class="bar-label">Black women</span>
+        <div class="bar-wrap"><div class="bar-inner" style="width:25%; background:#AFA9EC;"></div></div>
+        <span class="bar-pct">25%</span>
+      </div>
+      <div class="demo-bar-row">
+        <span class="bar-label">Black men</span>
+        <div class="bar-wrap"><div class="bar-inner" style="width:25%; background:#AFA9EC;"></div></div>
+        <span class="bar-pct">25%</span>
+      </div>
+      <div class="demo-bar-row">
+        <span class="bar-label">White women</span>
+        <div class="bar-wrap"><div class="bar-inner" style="width:25%; background:#5DCAA5;"></div></div>
+        <span class="bar-pct">25%</span>
+      </div>
+      <div class="demo-bar-row">
+        <span class="bar-label">White men</span>
+        <div class="bar-wrap"><div class="bar-inner" style="width:25%; background:#5DCAA5;"></div></div>
+        <span class="bar-pct">25%</span>
+      </div>
+    </div>
+    <div class="demo-card">
+      <h4>Sexual Orientation</h4>
+      <div class="demo-bar-row">
+        <span class="bar-label">Straight</span>
+        <div class="bar-wrap"><div class="bar-inner" style="width:80%; background:#AFA9EC;"></div></div>
+        <span class="bar-pct">80%</span>
+      </div>
+      <div class="demo-bar-row">
+        <span class="bar-label">Bisexual</span>
+        <div class="bar-wrap"><div class="bar-inner" style="width:10%; background:#85B7EB;"></div></div>
+        <span class="bar-pct">10%</span>
+      </div>
+      <div class="demo-bar-row">
+        <span class="bar-label">LGQ</span>
+        <div class="bar-wrap"><div class="bar-inner" style="width:7.5%; background:#5DCAA5;"></div></div>
+        <span class="bar-pct">7.5%</span>
+      </div>
+      <div class="demo-bar-row">
+        <span class="bar-label">Pansexual</span>
+        <div class="bar-wrap"><div class="bar-inner" style="width:2.5%; background:#F0997B;"></div></div>
+        <span class="bar-pct">2.5%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hypothesis results -->
+  <p class="section-label">Hypothesis Testing Results</p>
+  <div class="hyp-grid">
+    <div class="hyp-card">
+      <div class="hyp-header">
+        <span class="hyp-num">H1</span>
+        <span class="verdict">Not supported</span>
+      </div>
+      <h3>Gaydar accuracy differs as a function of <em>target race</em></h3>
+      <div class="stats">
+        <div class="stat-item">
+          <div class="stat-label">F(1,38)</div>
+          <div class="stat-value">0.96</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">p value</div>
+          <div class="stat-value">.333</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">ηp²</div>
+          <div class="stat-value">.03</div>
+        </div>
+      </div>
+      <div class="effect-bar">
+        <div class="bar-label"><span>Effect size</span><span>Small (.03)</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width: 21.4%;"></div></div>
+      </div>
+    </div>
+    <div class="hyp-card">
+      <div class="hyp-header">
+        <span class="hyp-num">H2</span>
+        <span class="verdict">Not supported</span>
+      </div>
+      <h3>Gaydar accuracy differs as a function of <em>participant race</em></h3>
+      <div class="stats">
+        <div class="stat-item">
+          <div class="stat-label">F(1,38)</div>
+          <div class="stat-value">3.23</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">p value</div>
+          <div class="stat-value">.080</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">ηp²</div>
+          <div class="stat-value">.08</div>
+        </div>
+      </div>
+      <div class="effect-bar">
+        <div class="bar-label"><span>Effect size</span><span>Medium (.08)</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width: 57.1%; background: #EF9F27;"></div></div>
+      </div>
+    </div>
+    <div class="hyp-card">
+      <div class="hyp-header">
+        <span class="hyp-num">H3</span>
+        <span class="verdict">Not supported</span>
+      </div>
+      <h3>Significant <em>interaction</em> between target race × participant race</h3>
+      <div class="stats">
+        <div class="stat-item">
+          <div class="stat-label">F(1,38)</div>
+          <div class="stat-value">1.88</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">p value</div>
+          <div class="stat-value">.178</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">ηp²</div>
+          <div class="stat-value">.05</div>
+        </div>
+      </div>
+      <div class="effect-bar">
+        <div class="bar-label"><span>Effect size</span><span>Small (.05)</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width: 35.7%;"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interaction plot -->
+  <p class="section-label">Figure 1 — Interaction Plot</p>
+  <div class="chart-card">
+    <h3>Mean gaydar accuracy by target race and participant race</h3>
+    <p>Error bars represent 95% confidence intervals. Dashed line = chance level (20 correct / 50%).</p>
+    <div class="legend">
+      <span class="legend-item"><span class="legend-swatch" style="background:#7F77DD;"></span>Black participants</span>
+      <span class="legend-item"><span class="legend-swatch" style="background:#1D9E75;"></span>White participants</span>
+    </div>
+    <div style="position:relative; width:100%; height:320px;">
+      <canvas id="interactionChart" role="img" aria-label="Line chart showing mean gaydar accuracy for Black and White participants across White and Black targets. All values are close to 20, indicating chance-level performance.">Black participants: White targets 9.30, Black targets 9.45. White participants: White targets 10.65, Black targets 9.75.</canvas>
+    </div>
+    <p style="margin-top:0.75rem; font-size:12px; color:#aaa; font-style:italic;">Note. Circles = Black participants; squares = White participants. N = 40.</p>
+  </div>
+
+  <!-- ANOVA summary table -->
+  <p class="section-label">Table 2 — Mixed-Type ANOVA Summary</p>
+  <div class="table-card">
+    <h3>Gaydar accuracy as a function of target race and participant race</h3>
+    <p class="table-note">Target race was the within-subjects factor; participant race was the between-subjects factor.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Effect</th>
+          <th>F</th>
+          <th>df</th>
+          <th>p</th>
+          <th>ηp²</th>
+          <th>Effect size</th>
+          <th>Result</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Target race</td>
+          <td>0.96</td>
+          <td>1, 38</td>
+          <td class="ns">.333</td>
+          <td>.03</td>
+          <td><span class="es-small">Small</span></td>
+          <td class="ns">n.s.</td>
+        </tr>
+        <tr>
+          <td>Participant race</td>
+          <td>3.23</td>
+          <td>1, 38</td>
+          <td class="ns">.080</td>
+          <td>.08</td>
+          <td><span class="es-medium">Medium</span></td>
+          <td class="ns">n.s.</td>
+        </tr>
+        <tr>
+          <td>Target × Participant race</td>
+          <td>1.88</td>
+          <td>1, 38</td>
+          <td class="ns">.178</td>
+          <td>.05</td>
+          <td><span class="es-small">Small</span></td>
+          <td class="ns">n.s.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Descriptive stats table -->
+  <p class="section-label">Table 1 — Descriptive Statistics</p>
+  <div class="table-card">
+    <h3>Means and standard deviations for gaydar accuracy by participant race and target race</h3>
+    <p class="table-note">N = 40. There were n = 20 Black participants and n = 20 White participants.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Participant race</th>
+          <th>White targets — M</th>
+          <th>White targets — SD</th>
+          <th>Black targets — M</th>
+          <th>Black targets — SD</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Black</strong></td>
+          <td>9.30</td>
+          <td>1.66</td>
+          <td>9.45</td>
+          <td>2.37</td>
+        </tr>
+        <tr>
+          <td><strong>White</strong></td>
+          <td>10.65</td>
+          <td>1.76</td>
+          <td>9.75</td>
+          <td>1.68</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Gender t-test table -->
+  <p class="section-label">Table 3 — Additional Analysis: Participant Gender</p>
+  <div class="table-card">
+    <h3>Means and standard deviations for gaydar accuracy by gender</h3>
+    <p class="table-note">Independent-samples t-test: t(38) = −0.37, p = .716 (n.s.). SE = standard error of mean.</p>
+    <table>
+      <thead>
+        <tr><th>Gender</th><th>n</th><th>M</th><th>SD</th><th>SE</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Women</td><td>20</td><td>19.40</td><td>3.38</td><td>0.76</td></tr>
+        <tr><td>Men</td><td>20</td><td>19.75</td><td>2.61</td><td>0.58</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Evaluation of findings -->
+  <p class="section-label">Evaluation of Findings</p>
+  <div class="findings-card">
+    <h3>Interpretation of null results</h3>
+    <div class="key-point">
+      Overall gaydar accuracy of 48.94% was at chance level, suggesting the sexual orientation categorization task may have been insufficiently sensitive to detect race-based differences — or that gaydar operates through cue-based mechanisms that are largely independent of racial familiarity.
+    </div>
+    <p>The null results across all three hypotheses suggest that the cross-race effect (CRE), which reliably predicts differential recognition accuracy in face identification tasks, may not extend uniformly to sexual orientation perception. The CRE framework predicts that perceptual familiarity with same-race faces should confer a processing advantage — but no such advantage was observed here.</p>
+    <p>This is consistent with prior research suggesting that sexual orientation judgments rely more heavily on socially learned, cue-based processing than on the familiarity mechanisms typically implicated in cross-race recognition effects (Tskhay &amp; Rule, 2013; Miller, 2018). The small effect sizes observed across all analyses further suggest that any potential relationships between race variables and gaydar accuracy were minimal in magnitude. These findings and their implications for social perception theory are discussed further in Chapter 5.</p>
+  </div>
+
+  <div class="footer">Gaydar Study · Chapter 4 Results · Kevin Valentine · National University Dissertation</div>
+</div>
+
+<script>
+const ctx = document.getElementById('interactionChart').getContext('2d');
+new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: ['White targets', 'Black targets'],
+    datasets: [
+      {
+        label: 'Black participants',
+        data: [9.30, 9.45],
+        borderColor: '#7F77DD',
+        backgroundColor: '#7F77DD',
+        pointStyle: 'circle',
+        pointRadius: 7,
+        pointHoverRadius: 9,
+        borderWidth: 2,
+        tension: 0,
+        errorBars: { 'White targets': {plus:0.73,minus:0.73}, 'Black targets': {plus:1.04,minus:1.04} }
+      },
+      {
+        label: 'White participants',
+        data: [10.65, 9.75],
+        borderColor: '#1D9E75',
+        backgroundColor: '#1D9E75',
+        pointStyle: 'rectRot',
+        pointRadius: 7,
+        pointHoverRadius: 9,
+        borderWidth: 2,
+        borderDash: [5, 4],
+        tension: 0,
+        errorBars: { 'White targets': {plus:0.77,minus:0.77}, 'Black targets': {plus:0.74,minus:0.74} }
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      annotation: {},
+      tooltip: {
+        callbacks: {
+          label: ctx => ` ${ctx.dataset.label}: M = ${ctx.parsed.y.toFixed(2)}`
+        }
+      }
+    },
+    scales: {
+      y: {
+        min: 7,
+        max: 13,
+        title: { display: true, text: 'Mean correct (out of 20)', font: { size: 12 }, color: '#888' },
+        ticks: { font: { size: 12 }, color: '#888' },
+        grid: { color: 'rgba(0,0,0,0.05)' }
+      },
+      x: {
+        ticks: { font: { size: 12 }, color: '#888' },
+        grid: { display: false }
+      }
+    }
+  }
+});
+
+const yScale_chance = 10;
+Chart.register({
+  id: 'chanceLine',
+  afterDraw(chart) {
+    const { ctx, chartArea: { left, right }, scales: { y } } = chart;
+    const yPos = y.getPixelForValue(10);
+    ctx.save();
+    ctx.beginPath();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+    ctx.lineWidth = 1;
+    ctx.moveTo(left, yPos);
+    ctx.lineTo(right, yPos);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = '11px sans-serif';
+    ctx.fillStyle = '#aaa';
+    ctx.fillText('chance (10)', right - 76, yPos - 5);
+    ctx.restore();
+  }
+});
+</script>
+</body>
+</html>
